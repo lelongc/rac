@@ -159,7 +159,68 @@ Hệ thống tài liệu ôn thi cuối kỳ được biên soạn đồng bộ,
 
 ---
 
-# PHẦN 4: ĐƯỜNG DẪN TRỰC TIẾP TỚI TOÀN BỘ CÁC FILE TRONG BỘ TÀI LIỆU
+# PHẦN 4: MẸO NHÌN NHANH MỌI DẠNG VĂN PHẠM (TỜ PHAO ĐỌC TRƯỚC GIỜ THI)
+
+> Chỉ cần nhớ **1 quy tắc đổi từng mảnh nhỏ** + **4 nhóm mặt chữ** dưới đây là nhìn ra ngôn ngữ $L$ và điều kiện $\ge 0$ / $\ge 1$ trong vài giây!
+
+### 4.1. Từ điển "nhìn 2 giây bật ngay công thức" (từ mảnh nhỏ ghép lên)
+
+| Gặp mảnh luật sinh | Đọc ngay trong đầu | Ghi chú nhanh (`>= 0` hay `>= 1`) |
+| :--- | :--- | :--- |
+| `A -> a`, `B -> bb` | **Hằng số** (`a`, `bb`) | Thay thẳng vào `S`, **không đẻ biến mũ** |
+| `S -> Ab` *(không tự gọi `S`)* | Dán thêm **đúng 1 chữ `b`** | Không lặp $\implies$ **không tạo biến $m$**, giữ nguyên mỗi $n$ |
+| `1A \| 1` *(hoặc `0A \| 0`, `aA \| a`)* | **`1+`** ($1^m$) | Thoát có sẵn chữ $\implies$ **$m \ge 1$** |
+| `1A \| ε` *(hoặc `aA \| ε`)* | **`1*`** ($1^m$) | Thoát là $\varepsilon$ $\implies$ **$m \ge 0$** |
+| `0A \| 0` *(với `A = 0+`)* | Gom thành **`0+`** | Rút gọn cực mạnh (dùng cho $G_{16}$) |
+| `S -> 0S1 \| ε` | **$0^n 1^n$** | Thoát là $\varepsilon$ $\implies$ **$n \ge 0$** |
+| `A -> aAb \| ab` | **$a^n b^n$** | Thoát có sẵn 1 cặp chữ thật `ab` $\implies$ **$n \ge 1$** |
+| `S -> Sa \| Aa` | **$A a^m$** | Lặp 1 bên + thoát có sẵn `a` $\implies$ **$m \ge 1$** |
+| `S -> 0S1 \| 0A1` | **$0^n A 1^n$** | Lặp 2 bên + thoát có sẵn `0...1` $\implies$ **$n \ge 1$** |
+| `S -> aSbb \| c` *(thoát là chữ khác ở giữa)* | **$a^n c b^{2n}$** | Thoát không chứa `a, b` $\implies$ **$n \ge 0$** |
+| `S -> aSb \| aA` *(thoát chỉ dư 1 bên)* | **$a^{n+1} A b^n$** | **$n \ge 0$**, nhưng bên trái bị **`+ 1`** |
+| **Hai chữ In Hoa đều tự lặp** (`S` và `A`) | Có **2 biến $n, m$** | Nếu $A$ đẻ trùng chữ của $S$ ($G_{15}$: `1+`) $\implies$ gộp vào dãy `1` |
+| **Chống bẫy nếu thoát có $\ge 2$ chữ** (`0011`...) | $(\text{trái})^k (\text{thoát}) (\text{phải})^k$ | Luôn viết với $k \ge 0$ trước rồi cộng dồn số mũ |
+
+---
+
+### 4.2. Bảng tra nhanh 1 mắt nhìn — Đủ toàn bộ các văn phạm ($G_1$–$G_{19}$ & Sample 1)
+
+#### Nhóm 1: Kẹp 2 đầu (`trái · X · phải`) — Văn phạm đối xứng / CFG (Loại 2 - PDA)
+- **Sample 1** (`S -> aSb | aA`, `A -> cA | c`): $A = c^+\ (m \ge 1)$, `S` dư 1 `a` bên trái $\implies$ **$a^{n+1} c^m b^n\ (n \ge 0, m \ge 1)$**.
+- **$G_1$** (`S -> 0S1 | ε`): thoát $\varepsilon$ $\implies$ **$\{0^n 1^n \mid n \ge 0\}$**.
+- **$G_9, G_{12}$** (`S -> aSb | ab`): thoát có sẵn `ab` $\implies$ **$\{a^n b^n \mid n \ge 1\}$** *(không có $\varepsilon$)*.
+- **$G_2$** (`S -> Ab`, `A -> aAb | ε`): `S` không lặp (gắn `1` chữ `b`), `A = a^n b^n` $\implies$ **$\{a^n b^{n+1} \mid n \ge 0\}$** *(chỉ có biến $n$)*.
+- **$G_5$** (`S -> Sa | Aa`, `A -> aAb | ab`): `A = a^n b^n\ (n \ge 1)`, `S = A a^m\ (m \ge 1)$ $\implies$ **$\{a^n b^n a^m \mid n, m \ge 1\}$**.
+- **$G_{10}$** *(và $G_{11}$)* (`S -> ASB | c`, `A -> a`, `B -> bb`): thế vào thành `S -> aSbb | c` $\implies$ **$\{a^n c b^{2n} \mid n \ge 0\}$** *($G_{11}$ đảo lại: $a^{2n} c b^n$)*.
+- **$G_{15}$** (`S -> 0S1 | 0A1`, `A -> 1A | 1`): $A = 1^m\ (m \ge 1)$, `S = 0^n A 1^n\ (n \ge 1)$ $\implies$ **$\{0^n 1^m 1^n \mid n, m \ge 1\}$** *(tức $0^k 1^p$ với $k \ge 1,\ p \ge k+1$)*.
+- **$G_{16}$** (`S -> 0S1 | 0A | 1B | 0 | 1`, `A -> 0A | 0`, `B -> 1B | 1`): gom `0A|0 = 0+`, `1B|1 = 1+` $\implies$ phá cân bằng 2 phía $\implies$ **$\{0^i 1^j \mid i \ne j,\ i, j \ge 0\}$**.
+
+#### Nhóm 2: Chạy 1 chiều / Đi theo trạm — Chính quy (Loại 3 - DFA)
+- **$G_3$** (`S -> ABC`, `A -> aA | a`, `B -> bB | b`, `C -> cC | c`): ghép 3 cục độc lập $\implies$ **$a^+ b^+ c^+$** *(bẫy: nhìn giống CFG nhưng là **Loại 3**!)*.
+- **$G_{13}$** (`S -> cS | c`): lặp 1 chữ $\implies$ **$c^+$** ($\{c^n \mid n \ge 1\}$).
+- **$G_8$** (`S -> 0A`, `A -> 0A | 1A | 0`): vào `0` $\to$ xoay tự do `(0+1)*` $\to$ thoát `0` $\implies$ **$0(0+1)^*0$**.
+- **$G_{14}$** (`S -> 0 | 0A`, `A -> 1 | 1B`, `B -> 1 | 1C`, `C -> 1`): **không có vòng lặp** $\implies$ hữu hạn 4 từ **$\{0, 01, 011, 0111\}$**.
+- **$G_7$** (`S -> ε | 1A`, `A -> 1B | 1`, `B -> 1A`): `ε` (0 chữ), qua `A -> 1` ra `11` (2 chữ), vòng `A -> 1B -> 11A` (+2 chữ) $\implies$ **$\{1^{2k} \mid k \ge 0\}$** *(toàn bộ độ dài **chẵn**)*.
+- **$G_{17}$** (`S -> 0A | 1S | 0 | 1`, `A -> 1A | 1S | 1`): cứ thấy `0` nhảy vào `A`, mà trong `A` toàn nhánh `1` (cấm `0`) $\implies$ mọi chuỗi khác $\varepsilon$ **KHÔNG chứa `00`**.
+
+#### Nhóm 3: Đột biến (nhân đôi `SS` hoặc sửa `1A -> 1A0`) — Loại 2 (PDA)
+- **$G_6$** (`S -> SS | 0S1 | 1S0 | ε`): mỗi bước thêm chữ đều nhả **1 `0` + 1 `1`**, `SS` ghép 2 đoạn cân bằng $\implies$ **$\{w \in \{0,1\}^* \mid \#0(w) = \#1(w)\}$** *(văn phạm **mơ hồ**)*.
+- **$G_{18}$** (`S -> 0A | 1S | 0 | 1`, `A -> 1A0 | 1S | 1`): chứa trọn $G_{17}$ + thêm cụm kẹp $1^k \dots 0^k$ sau `0` $\implies$ **nhận được `01100`** (nhưng vẫn loại `00`, `100`, `0100`).
+
+#### Nhóm 4: Vế trái có $\ge 2$ ký hiệu đứng chung (`CA -> BA`, `A0 -> S0B`) — Loại 1 / 0
+- **$G_4$** (`S -> aSAC | abC`, kèm luật đổi chỗ `CA -> BA -> BC -> AC`, `bA -> bb`, `C -> c`): **$\{a^n b^n c^n \mid n \ge 1\}$** *(Loại 1 - LBA)*.
+- **$G_{19}$** (`S -> 0AB`, `A0 -> S0B`, `A1 -> SB1`, `B -> SA | 01`): bất biến `#S + #A` luôn lẻ $\implies$ **$\emptyset$ (Ngôn ngữ rỗng!)**.
+
+---
+
+### 4.3. Kiểm tra chốt hạ 5 giây trước khi khoanh A, B, C, D
+1. **Nhìn $\varepsilon$ và 2 chuỗi ngắn nhất:** Văn phạm sinh được $\varepsilon$ không? Chuỗi ngắn nhất dài mấy? Mang 2 chuỗi ngắn nhất đi **gạch thẳng** các đáp án sai.
+2. **Nếu thấy đáp án viết khác biến (`0^n 1^m 1^n` vs `0^k 1^p, p > k`):** Thế nhanh $n=1, m=1$ xem có sinh ra cùng tập chuỗi nhỏ nhất (`011`, `0111`...) không.
+3. **Soi kỹ chữ đề hỏi:** *"Chuỗi nào **THUỘC** $L$"* hay *"Chuỗi nào **KHÔNG THUỘC** $L$"*!
+
+---
+
+# PHẦN 5: ĐƯỜNG DẪN TRỰC TIẾP TỚI TOÀN BỘ CÁC FILE TRONG BỘ TÀI LIỆU
 
 Nhấp vào từng liên kết dưới đây để mở file tài liệu chi tiết:
 
@@ -170,5 +231,10 @@ Nhấp vào từng liên kết dưới đây để mở file tài liệu chi ti�
 5. [05_Ngan_Hang_MCQ_Chuong_3_Bieu_Thuc_Chinh_Quy_RE.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/05_Ngan_Hang_MCQ_Chuong_3_Bieu_Thuc_Chinh_Quy_RE.md) — *50 câu trắc nghiệm Chương 3: RE, Arden, Bổ đề bơm*.
 6. [06_Ngan_Hang_MCQ_Chuong_4_CFG_Va_Otomat_Day_Xuong_PDA.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/06_Ngan_Hang_MCQ_Chuong_4_CFG_Va_Otomat_Day_Xuong_PDA.md) — *50 câu trắc nghiệm Chương 4: Cây cú pháp, CNF, PDA*.
 7. [07_Ngan_Hang_MCQ_Chuong_5_May_Turing_Va_Tinh_Giai_Duoc.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/07_Ngan_Hang_MCQ_Chuong_5_May_Turing_Va_Tinh_Giai_Duoc.md) — *35 câu trắc nghiệm Chương 5: Máy Turing, Bài toán dừng, PCP*.
-8. [08_De_Luyen_Tap_1_Mo_Phong_Chuan_Sample_1_CFG.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/08_De_Luyen_Tap_1_Mo_Phong_Chuan_Sample_1_CFG.md) — *40 câu luyện tập thực chiến (2 đề mới) mô phỏng chuẩn Sample 1 (Văn phạm CFG)*.
-9. [09_De_Luyen_Tap_2_Mo_Phong_Chuan_Sample_2_Automata.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/09_De_Luyen_Tap_2_Mo_Phong_Chuan_Sample_2_Automata.md) — *40 câu luyện tập thực chiến (2 đề mới) mô phỏng chuẩn Sample 2 ($\varepsilon$-NFA, RE, Đơn định hóa, Tối thiểu hóa)*.
+8. [08_OnTap_VanPham_MCQ_Full_Giai_Chi_Tiet.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/08_OnTap_VanPham_MCQ_Full_Giai_Chi_Tiet.md) — *Bảng tổng hợp 19 Văn phạm + Giải full 10 RE + 24 câu MCQ RE*.
+9. [08A_VanPham_CFL_DoiXung_G1_G2_G5_G6_G10_G15_G16_Full_MCQ.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/08A_VanPham_CFL_DoiXung_G1_G2_G5_G6_G10_G15_G16_Full_MCQ.md) — *182 câu chuẩn Sample 1 cho 7 VP CFG đối xứng*.
+10. [08B_VanPham_ChinhQuy_Va_DacBiet_G3_G4_G7_G8_G14_G17_G18_Full_MCQ.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/08B_VanPham_ChinhQuy_Va_DacBiet_G3_G4_G7_G8_G14_G17_G18_Full_MCQ.md) — *182 câu chuẩn Sample 1 cho 7 VP chính quy/đặc biệt + $G_{19}$*.
+11. [09_OnTap_Automata_MCQ_Full_Giai_Chi_Tiet.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/09_OnTap_Automata_MCQ_Full_Giai_Chi_Tiet.md) — *Bảng tổng hợp 14 Automata trong Word + Giải 7 câu + Bảng tập con DFA*.
+12. [09A_Automata_Hinh1_Den_Hinh5_Full_24_MCQ.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/09A_Automata_Hinh1_Den_Hinh5_Full_24_MCQ.md) — *120 câu chuẩn Sample 2 cho Hình 1 - Hình 5*.
+13. [09B_Automata_Hinh6_Den_Hinh10_Full_24_MCQ.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/09B_Automata_Hinh6_Den_Hinh10_Full_24_MCQ.md) — *120 câu chuẩn Sample 2 cho Hình 6 - Hình 10*.
+14. [09C_Automata_Hinh11_Den_Hinh14_Full_24_MCQ.md](file:///d:/folder/rac/iuh/môn/hk1-4/automat/ON_THI_CUOI_KY_MCQ/09C_Automata_Hinh11_Den_Hinh14_Full_24_MCQ.md) — *96 câu chuẩn Sample 2 cho Hình 11 - Hình 14*.

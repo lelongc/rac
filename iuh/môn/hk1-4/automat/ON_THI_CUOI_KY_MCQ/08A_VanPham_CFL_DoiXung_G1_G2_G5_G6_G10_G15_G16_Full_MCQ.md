@@ -1278,7 +1278,7 @@
 >
 > Với các quy tắc sinh: $S \to 0S1 \mid 0A1$, $A \to 1A \mid 1$
 
-### troiwf 
+### troiwf
 
 trờiBản chất cốt lõi & Quy tắc vàng nhận diện trong 3 giây
 
@@ -1531,7 +1531,7 @@ trờiBản chất cốt lõi & Quy tắc vàng nhận diện trong 3 giây
 > G_{16} = \langle \{0, 1\},\ \{S, A, B\},\ S,\ \{S \to 0S1 \mid 0A \mid 1B \mid 0 \mid 1,\ A \to 0A \mid 0,\ B \to 1B \mid 1\} \rangle
 > $$
 >
-> Với các quy tắc sinh: $S \to 0S1 \mid 0A \mid 1B \mid 0 \mid 1$, $A \to 0A \mid 0$, $B \to 1B \mid 1$
+> Với các quy tắc sinh: g16 $S \to 0S1 \mid 0A \mid 1B \mid 0 \mid 1$, $A \to 0A \mid 0$, $B \to 1B \mid 1$
 
 ### Bản chất cốt lõi & Quy tắc vàng nhận diện trong 3 giây
 
