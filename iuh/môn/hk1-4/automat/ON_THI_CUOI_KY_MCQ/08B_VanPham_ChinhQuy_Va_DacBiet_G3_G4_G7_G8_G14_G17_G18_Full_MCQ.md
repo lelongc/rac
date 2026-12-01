@@ -1554,7 +1554,7 @@
 
 - A. `000`
 - B. `1001`
-- C. `01101`
+- C. `01101`g1g
 - D. `001`
   👉 **Đáp án đúng: C**
 - **Giải thích:** `01101` không chứa `00` nên sinh được bình thường qua $S \to 0A \to 01S \dots$.
@@ -1640,7 +1640,9 @@
   👉 **Đáp án đúng: C**
 - **Giải thích:** $S \Rightarrow 0A \Rightarrow 01A0 \Rightarrow 011S0 \Rightarrow 01100$.
 
-**Câu 11.** Chuỗi nào được sinh với **ÍT NHẤT 1 LẦN** dùng luật $A \to 1A0$ (tạo cụm `00` hợp lệ mà $G_{17}$ không sinh được)?
+**Câu 11.** Chuỗi nào được sinh với **ÍT NHẤT 1 LẦN** dùng luật $A \to 1A0$
+
+ (tạo cụm `00` hợp lệ mà $G_{17}$ không sinh được)?
 
 - A. `0`
 - B. `01`
