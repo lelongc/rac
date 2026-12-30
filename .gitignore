@@ -15,3 +15,14 @@ target/
 iuh/toeic/2024/1/ETS 2024 - READING.pdf
 iuh/toeic/2024/1/giai/script nghe_0001.pdf
 iuh/toeic/2024/1/ETS 2024 - LISTENING.pdf
+
+# Lecture audio recordings for cnlaptrinh-nc (keep .gitkeep & notes)
+**/cnlaptrinh-nc/**/baigiang/*.mp3
+**/cnlaptrinh-nc/**/baigiang/*.m4a
+**/cnlaptrinh-nc/**/baigiang/*.wav
+**/cnlaptrinh-nc/**/baigiang/*.ogg
+**/cnlaptrinh-nc/**/baigiang/*.flac
+**/cnlaptrinh-nc/**/baigiang/*.aac
+**/cnlaptrinh-nc/**/baigiang/*.wma
+**/cnlaptrinh-nc/**/baigiang/*.opus
+**/cnlaptrinh-nc/**/baigiang/*.webm
