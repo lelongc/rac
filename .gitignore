@@ -26,3 +26,14 @@ iuh/toeic/2024/1/ETS 2024 - LISTENING.pdf
 **/cnlaptrinh-nc/**/baigiang/*.wma
 **/cnlaptrinh-nc/**/baigiang/*.opus
 **/cnlaptrinh-nc/**/baigiang/*.webm
+
+# Lecture audio recordings for Kiến trúc và tích hợp hệ thống (keep .gitkeep & notes)
+**/a-long/**/audio/*.mp3
+**/a-long/**/audio/*.m4a
+**/a-long/**/audio/*.wav
+**/a-long/**/audio/*.ogg
+**/a-long/**/audio/*.flac
+**/a-long/**/audio/*.aac
+**/a-long/**/audio/*.wma
+**/a-long/**/audio/*.opus
+**/a-long/**/audio/*.webm
