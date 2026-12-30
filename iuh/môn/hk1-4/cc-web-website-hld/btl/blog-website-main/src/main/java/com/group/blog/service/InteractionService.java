@@ -1,0 +1,181 @@
+package com.group.blog.service;
+
+import com.group.blog.dto.request.CommentRequest;
+import com.group.blog.dto.response.BlogResponse;
+import com.group.blog.dto.response.CommentResponse;
+import com.group.blog.dto.response.UserResponse;
+import com.group.blog.entity.*;
+import com.group.blog.exception.AppException;
+import com.group.blog.exception.ErrorCode;
+import com.group.blog.mapper.BlogMapper;
+import com.group.blog.mapper.UserMapper;
+import com.group.blog.repository.*;
+import com.group.blog.util.SlugUtils;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class InteractionService {
+
+    BlogRepository blogRepository;
+    UserRepository userRepository;
+    BlogLikeRepository blogLikeRepository;
+    CommentRepository commentRepository;
+    UserMapper userMapper;
+    BookmarkRepository bookmarkRepository;
+    NotificationService notificationService;
+    BlogMapper blogMapper;
+
+    @Transactional
+    public void toggleLike(UUID blogId) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        Optional<BlogLike> existingLike = blogLikeRepository.findByBlogIdAndUserUsername(blogId, username);
+
+        if (existingLike.isPresent()) {
+            blogLikeRepository.delete(existingLike.get());
+        } else {
+            Blog blog = blogRepository.findById(blogId)
+                    .orElseThrow(() -> new AppException(ErrorCode.BLOG_NOT_FOUND));
+            User user = userRepository.findByUsername(username)
+                    .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));
+
+            BlogLike newLike = BlogLike.builder().blog(blog).user(user).build();
+            blogLikeRepository.save(newLike);
+            String slug = SlugUtils.generateSlug(blog.getTitle()) + "-" + blog.getId();
+            notificationService.createNotification(
+                    blog.getAuthor(),
+                    "@" + username + " liked your article \"" + blog.getTitle() + "\".",
+                    "post.html?id=" + slug,
+                    "LIKE"
+            );
+        }
+    }
+
+    public List<CommentResponse> getCommentsByBlogId(UUID blogId) {
+        List<Comment> rootComments = commentRepository.findByBlogIdAndParentIsNullOrderByCreatedAtDesc(blogId);
+        return rootComments.stream().map(this::mapToCommentResponse).collect(Collectors.toList());
+    }
+
+    @Transactional
+    public CommentResponse addComment(UUID blogId, CommentRequest request) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));
+        Blog blog = blogRepository.findById(blogId)
+                .orElseThrow(() -> new AppException(ErrorCode.BLOG_NOT_FOUND));
+
+        Comment comment = Comment.builder()
+                .content(request.getContent())
+                .blog(blog)
+                .user(user)
+                .build();
+
+        if (request.getParentId() != null) {
+            Comment parent = commentRepository.findById(request.getParentId())
+                    .orElseThrow(() -> new RuntimeException("Parent comment not found"));
+            if(parent.getParent() != null) {
+                comment.setParent(parent.getParent());
+            } else {
+                comment.setParent(parent);
+            }
+        }
+
+        Comment savedComment = commentRepository.save(comment);
+        String slug = SlugUtils.generateSlug(blog.getTitle()) + "-" + blog.getId();
+        String targetUrl = "post.html?id=" + slug + "&openComments=true";
+
+        if (request.getParentId() != null) {
+            Comment parent = commentRepository.findById(request.getParentId()).orElseThrow();
+            notificationService.createNotification(
+                    parent.getUser(),
+                    "@" + username + " replied to your comment on \"" + blog.getTitle() + "\".",
+                    targetUrl,
+                    "REPLY"
+            );
+        } else {
+            notificationService.createNotification(
+                    blog.getAuthor(),
+                    "@" + username + " commented on your article \"" + blog.getTitle() + "\".",
+                    targetUrl,
+                    "COMMENT"
+            );
+        }
+        return mapToCommentResponse(savedComment);
+    }
+
+    @Transactional
+    public void deleteComment(UUID commentId) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new RuntimeException("Comment not found"));
+
+        String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        String commentAuthor = comment.getUser().getUsername();
+        String blogAuthor = comment.getBlog().getAuthor().getUsername();
+
+        if (!currentUsername.equals(commentAuthor) && !currentUsername.equals(blogAuthor)) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
+        commentRepository.delete(comment);
+    }
+
+    private CommentResponse mapToCommentResponse(Comment comment) {
+        UserResponse userResponse = userMapper.toUserResponse(comment.getUser());
+
+        List<CommentResponse> replies = null;
+        if (comment.getReplies() != null && !comment.getReplies().isEmpty()) {
+            replies = comment.getReplies().stream().map(this::mapToCommentResponse).collect(Collectors.toList());
+        }
+
+        return CommentResponse.builder()
+                .id(comment.getId())
+                .content(comment.getContent())
+                .createdAt(comment.getCreatedAt())
+                .user(userResponse)
+                .replies(replies)
+                .build();
+    }
+
+    @Transactional
+    public void toggleBookmark(UUID blogId) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        Optional<Bookmark> existingBookmark = bookmarkRepository.findByBlogIdAndUserUsername(blogId, username);
+
+        if (existingBookmark.isPresent()) {
+            bookmarkRepository.delete(existingBookmark.get());
+        } else {
+            Blog blog = blogRepository.findById(blogId).orElseThrow(() -> new AppException(ErrorCode.BLOG_NOT_FOUND));
+            User user = userRepository.findByUsername(username).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));
+            Bookmark bookmark = Bookmark.builder().blog(blog).user(user).build();
+            bookmarkRepository.save(bookmark);
+        }
+    }
+
+    public List<BlogResponse> getMyBookmarks() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        List<Bookmark> bookmarks = bookmarkRepository.findByUserUsernameOrderByCreatedAtDesc(username);
+
+        return bookmarks.stream()
+                .map(b -> mapToBlogResponse(b.getBlog()))
+                .toList();
+    }
+
+    private BlogResponse mapToBlogResponse(Blog blog) {
+        BlogResponse response = blogMapper.toBlogResponse(blog);
+        String generatedSlug = SlugUtils.generateSlug(blog.getTitle()) + "-" + blog.getId().toString();
+        response.setSlug(generatedSlug);
+        return response;
+    }
+}
