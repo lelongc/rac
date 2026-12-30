@@ -4,5 +4,6 @@
 - **W3Schools:** https://www.w3schools.com — Tài liệu tra cứu & thực hành lập trình.
 - **MongoDB Atlas:** https://www.mongodb.com/products/platform/atlas-database — Nền tảng cơ sở dữ liệu NoSQL MongoDB trên cloud.
 
-## Ghi âm bài giảng
-- Lưu trong thư mục `./baigiang/`
+## Ghi âm & phân tích bài giảng
+- Ghi âm gốc: `./baigiang/1.mp4` *(35p42s, đã `.gitignore`)*
+- Phân tích & toàn văn thoại buổi 1: `./buoi1_phan_tich_bai_giang.md`
