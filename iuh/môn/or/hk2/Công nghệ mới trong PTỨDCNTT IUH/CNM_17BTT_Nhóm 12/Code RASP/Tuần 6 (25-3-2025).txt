@@ -1,0 +1,71 @@
+1. Raspberry-Pi-Gpio-Tutorial_Teaching.pdf
+a. Practice 3: Led traffic lights (sl. 63)
+import RPi.GPIO as GPIO
+import time
+import pygame
+
+# Cấu hình chân GPIO cho nút bấm
+BUTTON_PIN = 17  # Chân GPIO cho nút bấm
+
+# Cấu hình GPIO
+GPIO.setmode(GPIO.BCM)
+GPIO.setup(BUTTON_PIN, GPIO.IN, pull_up_down=GPIO.PUD_DOWN)  # Kéo xuống
+
+# Khởi tạo pygame để phát âm thanh
+pygame.mixer.init()
+
+# Tải âm thanh bạn muốn phát
+pygame.mixer.music.load("beep.wav")  # Đảm bảo file beep.wav có trong thư mục
+
+# Hàm để phát âm thanh khi nút bấm được nhấn
+def button_pressed(channel):
+    print("Nút được nhấn!")
+    pygame.mixer.music.play()  # Phát âm thanh
+
+# Gán sự kiện cho nút bấm (khi tín hiệu chuyển từ LOW sang HIGH)
+GPIO.add_event_detect(BUTTON_PIN, GPIO.RISING, callback=button_pressed, bouncetime=300)
+
+try:
+    print("Chương trình đang chạy. Nhấn nút để phát âm thanh...")
+    while True:
+        time.sleep(1)  # Đợi và lắng nghe sự kiện
+
+finally:
+    GPIO.cleanup()  # Dọn dẹp GPIO khi kết thúc
+
+b. Practice 4: Button Input (sl. 70)
+c. Practice 6: Buzzer (sl. 100)
+import RPi.GPIO as GPIO
+import time
+
+# Cấu hình GPIO
+GPIO.setmode(GPIO.BOARD)
+BTN_PIN = 11   # Chân nút nhấn
+BUZZER_PIN = 12  # Chân buzzer
+WAIT_TIME = 0.2  
+
+GPIO.setup(BTN_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)  # Kích hoạt pull-up
+GPIO.setup(BUZZER_PIN, GPIO.OUT)  # Cấu hình buzzer là đầu ra
+
+previousStatus = GPIO.input(BTN_PIN)
+previousTime = time.time()
+
+try:
+    while True:
+        input_state = GPIO.input(BTN_PIN)
+        currentTime = time.time()
+
+        if input_state == GPIO.LOW and previousStatus == GPIO.HIGH and (currentTime - previousTime) > WAIT_TIME:
+            previousTime = currentTime
+            print("Button pressed @", time.ctime())
+            GPIO.output(BUZZER_PIN, GPIO.HIGH)  # Bật buzzer
+            time.sleep(0.2)  # Kêu 0.2 giây
+            GPIO.output(BUZZER_PIN, GPIO.LOW)  # Tắt buzzer
+
+        previousStatus = input_state
+
+except KeyboardInterrupt:
+    print("Exception: KeyboardInterrupt")
+
+finally:
+    GPIO.cleanup()

@@ -16,6 +16,10 @@ iuh/toeic/2024/1/ETS 2024 - READING.pdf
 iuh/toeic/2024/1/giai/script nghe_0001.pdf
 iuh/toeic/2024/1/ETS 2024 - LISTENING.pdf
 
+# Large installer binaries exceeding GitHub 100MB hard limit
+iuh/môn/or/hk2/Công nghệ lập trình tích hợp nâng cao IUH/mongodb-windows-x86_64-8.0.4-signed.msi
+iuh/môn/or/hk2/Kiến trúc và tích hợp hệ thống IUH/StarUML Setup 5.1.0/StarUML Setup 5.1.0.exe
+
 # Lecture audio recordings for cnlaptrinh-nc (keep .gitkeep & notes)
 **/cnlaptrinh-nc/**/baigiang/*.mp3
 **/cnlaptrinh-nc/**/baigiang/*.m4a
@@ -37,3 +41,14 @@ iuh/toeic/2024/1/ETS 2024 - LISTENING.pdf
 **/a-long/**/audio/*.wma
 **/a-long/**/audio/*.opus
 **/a-long/**/audio/*.webm
+
+# Lecture audio recordings for mobile (keep .gitkeep & notes)
+**/mobile/**/baigiang/*.mp3
+**/mobile/**/baigiang/*.m4a
+**/mobile/**/baigiang/*.wav
+**/mobile/**/baigiang/*.ogg
+**/mobile/**/baigiang/*.flac
+**/mobile/**/baigiang/*.aac
+**/mobile/**/baigiang/*.wma
+**/mobile/**/baigiang/*.opus
+**/mobile/**/baigiang/*.webm

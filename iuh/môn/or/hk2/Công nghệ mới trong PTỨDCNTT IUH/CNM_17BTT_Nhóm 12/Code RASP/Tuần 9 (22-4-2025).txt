@@ -1,0 +1,234 @@
+Câu 1: Kết nối Raspberry Pi với các cảm biến HC-SR04, DHT11, đèn RGB và DC 
+Motor. Viết chương trình thu thập dữ liệu từ các cảm biến và hiển thị kết quả trên 
+màn hình console. 
+• Sử dụng thư viện RPi.GPIO để điều khiển các chân GPIO của Raspberry Pi. 
+• Sử dụng thư viện Adafruit_DHT để đọc dữ liệu từ cảm biến DHT11. 
+• Viết hàm để đọc khoảng cách từ cảm biến HC-SR04. 
+• Viết hàm để đọc độ ẩm và nhiệt độ từ cảm biến DHT11. 
+• Viết hàm để điều khiển DC Motor dựa theo khoảng cách.  
+o <20cm DC Motor ngược chiều kiêm đồng hồ 
+o >=30cm DC Motor thuận chiều kim đồng hồ 
+o <=20 và <30cm DC Motor dừng không quay 
+• Hiển thị kết quả đọc được từ các cảm biến, và tình trạng DC Motor trên màn hình 
+console. 
+
+Câu 2: Điều khiển tốc độ DC Motor.
+o <25cm DC Motor ngược chiều kiêm đồng hồ càng gần tốc độ càng nhanh  
+(Tương ứng)
+15	16	17	…	22	23	24
+100	90	80		30	20	10
+
+o >=30cm DC Motor thuận chiều kim đồng hồ 
+15	16	17	…	22	23	24
+100	90	80		30	20	10
+
+o <=25 và <30cm DC Motor dừng không quay
+
+Câu 3: Đưa dữ liệu từ các cảm biến lên ThingSpeak. 
+• Đăng ký tài khoản và tạo một kênh trên ThingSpeak. 
+• Lấy API Key từ kênh ThingSpeak của bạn. 
+• Sử dụng thư viện requests để gửi dữ liệu lên ThingSpeak. 
+• Viết hàm để gửi dữ liệu từ các cảm biến lên ThingSpeak mỗi khi có dữ liệu mới. 
+• Hiển thị kết quả đọc được từ các cảm biến, và tình trạng DC Motor trên import time
+
+
+import board
+import adafruit_dht
+import RPi.GPIO as GPIO
+import requests
+
+# ThingSpeak configuration
+THINGSPEAK_API_KEY = "AGR3I469MG210276"
+THINGSPEAK_URL = "https://api.thingspeak.com/update"
+
+# GPIO setup
+GPIO.setmode(GPIO.BCM)
+GPIO.setwarnings(False)
+
+# Pin configuration
+DHT_PIN = board.D14  # GPIO 4
+BUZZER_PIN = 17
+TRIG_PIN = 22
+ECHO_PIN = 27
+LED_R = 21
+LED_G = 20
+LED_B = 16
+IN1 = 23  #  direction 1
+IN2 = 24  # Fan direction 2
+
+GPIO.setup(BUZZER_PIN, GPIO.OUT)
+GPIO.setup(TRIG_PIN, GPIO.OUT)
+GPIO.setup(ECHO_PIN, GPIO.IN)
+GPIO.setup(LED_R, GPIO.OUT)
+GPIO.setup(LED_G, GPIO.OUT)
+GPIO.setup(LED_B, GPIO.OUT)
+GPIO.setup(IN1, GPIO.OUT)
+GPIO.setup(IN2, GPIO.OUT)
+
+# PWM for motor
+pwm1 = GPIO.PWM(IN1, 100)
+pwm2 = GPIO.PWM(IN2, 100)
+pwm1.start(0)
+pwm2.start(0)
+
+# Initialize DHT11
+dht_device = adafruit_dht.DHT11(DHT_PIN)
+
+# Measure distance with ultrasonic sensor
+def read_distance():
+    # Gửi xung trigger
+    GPIO.output(TRIG_PIN, False)
+    time.sleep(0.002)
+    GPIO.output(TRIG_PIN, True)
+    time.sleep(0.00001)
+    GPIO.output(TRIG_PIN, False)
+
+    # Chờ Echo lên mức cao và đo thời gian
+    timeout = time.time() + 0.04  # max 40ms (tương đương ~700cm)
+    while GPIO.input(ECHO_PIN) == 0:
+        pulse_start = time.time()
+        if time.time() > timeout:
+            return 999  # Timeout
+
+    while GPIO.input(ECHO_PIN) == 1:
+        pulse_end = time.time()
+        if time.time() > timeout:
+            return 999  # Timeout
+
+    pulse_duration = pulse_end - pulse_start
+    distance = round(pulse_duration * 17150, 2)
+    return distance
+
+
+# Control RGB based on temperature
+def control_rgb(temp):
+    GPIO.output(LED_R, temp > 30)
+    GPIO.output(LED_G, 25 <= temp <= 30)
+    GPIO.output(LED_B, temp < 25)
+
+# Determine fan speed and direction
+def control_fan(distance):
+    speed = 0
+    direction = "STOP"
+
+    if distance <= 15:
+        speed = 100
+        pwm1.ChangeDutyCycle(0)
+        pwm2.ChangeDutyCycle(speed)
+        direction = "REVERSE"
+    elif 16 <= distance <= 17:
+        speed = 90
+        pwm1.ChangeDutyCycle(0)
+        pwm2.ChangeDutyCycle(speed)
+        direction = "REVERSE"
+    elif 18 <= distance <= 21:
+        speed = 80
+        pwm1.ChangeDutyCycle(0)
+        pwm2.ChangeDutyCycle(speed)
+        direction = "REVERSE"
+    elif 22 <= distance <= 23:
+        speed = 30
+        pwm1.ChangeDutyCycle(0)
+        pwm2.ChangeDutyCycle(speed)
+        direction = "REVERSE"
+    elif distance == 24:
+        speed = 20
+        pwm1.ChangeDutyCycle(0)
+        pwm2.ChangeDutyCycle(speed)
+        direction = "REVERSE"
+    elif 25 <= distance <= 29:
+        speed = 0
+        pwm1.ChangeDutyCycle(0)
+        pwm2.ChangeDutyCycle(0)
+        direction = "STOP"
+    elif 30 <= distance <= 32:
+        speed = 10
+        pwm2.ChangeDutyCycle(0)
+        pwm1.ChangeDutyCycle(speed)
+        direction = "FORWARD"
+    elif 33 <= distance <= 36:
+        speed = 20
+        pwm2.ChangeDutyCycle(0)
+        pwm1.ChangeDutyCycle(speed)
+        direction = "FORWARD"
+    elif 37 <= distance <= 38:
+        speed = 30
+        pwm2.ChangeDutyCycle(0)
+        pwm1.ChangeDutyCycle(speed)
+        direction = "FORWARD"
+    elif distance == 39:
+        speed = 80
+        pwm2.ChangeDutyCycle(0)
+        pwm1.ChangeDutyCycle(speed)
+        direction = "FORWARD"
+    elif distance > 39:
+        # Tăng 5% mỗi 5cm sau 39cm, bắt đầu từ speed = 80
+        increment = int((distance - 39) // 5) * 5
+        speed = min(80 + increment, 100)
+        pwm2.ChangeDutyCycle(0)
+        pwm1.ChangeDutyCycle(speed)
+        direction = "FORWARD"
+
+    print(f"Fan: {direction} - Speed: {speed}%")
+    return speed
+
+
+
+# Send data to ThingSpeak
+def send_to_thingspeak(temp, hum, distance, speed):
+    payload = {
+        'api_key': THINGSPEAK_API_KEY,
+        'field1': temp,
+        'field2': hum,
+        'field3': distance,
+        'field4': speed  # fan speed
+    }
+    try:
+        r = requests.post(THINGSPEAK_URL, data=payload, timeout=5)
+        if r.status_code == 200:
+            print("ThingSpeak updated successfully.")
+        else:
+            print(f"Failed to send data: HTTP {r.status_code}")
+    except Exception as e:
+        print("Error:", e)
+
+# Main loop
+try:
+    while True:
+        try:
+            temperature = dht_device.temperature
+            humidity = dht_device.humidity
+        except RuntimeError:
+            temperature, humidity = None, None
+            print("DHT11 read error.")
+
+        distance = read_distance()
+        speed = control_fan(distance)
+
+        if distance < 10:
+            GPIO.output(BUZZER_PIN, GPIO.HIGH)
+        else:
+            GPIO.output(BUZZER_PIN, GPIO.LOW)
+
+        if temperature is not None:
+            control_rgb(temperature)
+        else:
+            control_rgb(0)
+
+        if temperature is not None and humidity is not None:
+            print(f"Temperature: {temperature}°C, Humidity: {humidity}%, Distance: {distance} cm")
+            send_to_thingspeak(temperature, humidity, distance, speed)
+        else:
+            print("Failed to read temperature or humidity.")
+
+        print("-" * 40)
+        time.sleep(0.5)
+
+except KeyboardInterrupt:
+    print("Program stopped.")
+    pwm1.stop()
+    pwm2.stop()
+    GPIO.cleanup()
+
+ThingSpeak.
+

@@ -1,0 +1,232 @@
+Câu 1: Thiết kế mạch RASPBERRY PI kết nối với cảm biến đo khoảng cách HC-SR04.
+Viết chương trình thu thập dữ liệu từ HC-SR04 và hiển thị kết quả trên màn hình console.
+
+#!/usr/bin/env python3
+from gpiozero import DistanceSensor
+from time import sleep
+
+# Initialize the DistanceSensor using GPIO Zero library
+# Trigger pin is connected to GPIO 17, Echo pin to GPIO 27
+sensor = DistanceSensor(echo=27, trigger=17)
+
+try:
+    # Main loop to continuously measure and report distance
+    while True:
+        dis = sensor.distance * 100  # Measure distance and convert from meters to centimeters
+        print('Distance: {:.2f} cm'.format(dis))  # Print the distance with two decimal precision
+        sleep(0.3)  # Wait for 0.3 seconds before the next measurement
+
+except KeyboardInterrupt:
+    # Handle KeyboardInterrupt (Ctrl+C) to gracefully exit the loop
+    pass
+
+Câu 2: Kết nối thêm đèn RGB LED. Viết code điều khiển theo yêu cầu sau:
+▪ Khi khoảng cách dưới 10cm thì RGB LED màu đỏ nhấp nháy từng giây, càng vô gần
+tỷ lệ nháy đèn nhanh lên tương ứng 1cm nhanh 10% báo động.
+▪ Khoảng cách từ 10cm đến 30cm thì RGB LED màu vàng sáng để cảnh báo.
+▪ Khoảng cách trên 30cm thì RGB LED sáng màu xanh dương.
+
+#!/usr/bin/env python3
+from gpiozero import DistanceSensor, PWMLED
+from time import sleep
+
+# Cảm biến siêu âm (Trigger = GPIO 17, Echo = GPIO 27)
+sensor = DistanceSensor(echo=27, trigger=17)
+
+# Đèn RGB anode chung (chân R = GPIO 22, G = GPIO 23, B = GPIO 24)
+led_red = PWMLED(22)
+led_green = PWMLED(23)
+led_blue = PWMLED(24)
+
+def set_color(r, g, b):
+    """Đặt màu RGB LED (anode chung → logic đảo)"""
+    led_red.value = 1 - r
+    led_green.value = 1 - g
+    led_blue.value = 1 - b
+
+try:
+    while True:
+        distance_cm = sensor.distance * 100  # Chuyển đổi sang cm
+        print('Distance: {:.2f} cm'.format(distance_cm))
+
+        if distance_cm < 10:
+            # Tính tốc độ nhấp nháy theo khoảng cách (1cm = nhanh hơn 10%)
+            blink_rate = max(0.1, distance_cm / 10)  # Giới hạn tối thiểu 0.1s
+            print(f"Blinking RED at interval: {blink_rate:.2f}s")
+
+            set_color(1, 0, 0)  # Đỏ sáng
+            sleep(blink_rate)
+            set_color(0, 0, 0)  # Tắt
+            sleep(blink_rate)
+
+        elif 10 <= distance_cm <= 30:
+            print("Warning: YELLOW")
+            set_color(1, 1, 0)  # Vàng (Đỏ + Xanh lá)
+            sleep(0.5)
+
+        else:
+            print("Safe: BLUE")
+            set_color(0, 0, 1)  # Xanh dương
+            sleep(0.5)
+
+except KeyboardInterrupt:
+    print("\nStopped by user. Turning off LED.")
+    set_color(0, 0, 0)
+
+Câu 3: Kết nối thêm còi hú.
+RGB LED vàng sáng, còi hú 1 lần trong thời gian sáng đèn
+RGB LED sáng đỏ còi hú tiên tục tương ứng tốc độ đầu 1s lần → càng vô
+gần tốc độ càng nhanh tương ứng (khoảng cách giảm 10% -> tốc độ giảm còi 10%)
+
+#!/usr/bin/env python3
+from gpiozero import DistanceSensor, PWMLED, OutputDevice
+from time import sleep
+
+# Cảm biến siêu âm
+sensor = DistanceSensor(echo=27, trigger=17)
+
+# Đèn RGB anode chung
+led_red = PWMLED(22)
+led_green = PWMLED(23)
+led_blue = PWMLED(24)
+
+# Còi – chân điều khiển nối GPIO 25
+buzzer = OutputDevice(25)
+
+# Trạng thái cũ để biết khi nào mới chuyển vào vùng vàng (cảnh báo)
+prev_zone = None
+
+def set_color(r, g, b):
+    """Thiết lập màu đèn RGB (anode chung → logic đảo)"""
+    led_red.value = 1 - r
+    led_green.value = 1 - g
+    led_blue.value = 1 - b
+
+def beep(duration=0.1):
+    """Hàm bật còi hú trong thời gian ngắn"""
+    buzzer.on()
+    sleep(duration)
+    buzzer.off()
+
+try:
+    while True:
+        distance_cm = sensor.distance * 100
+        print('Distance: {:.2f} cm'.format(distance_cm))
+
+        if distance_cm < 10:
+            # Vùng nguy hiểm: Đỏ nhấp nháy, còi hú liên tục
+            blink_rate = max(0.1, distance_cm / 10)  # Tăng tốc khi tiến gần
+            print(f"[DANGER] Blinking RED + Fast Buzzer every {blink_rate:.2f}s")
+
+            set_color(1, 0, 0)  # Đèn đỏ sáng
+            buzzer.on()
+            sleep(blink_rate)
+            set_color(0, 0, 0)  # Tắt đèn
+            buzzer.off()
+            sleep(blink_rate)
+
+            prev_zone = "red"
+
+        elif 10 <= distance_cm <= 30:
+            # Vùng cảnh báo: Vàng sáng, còi hú 1 lần khi mới vào
+            print("[WARNING] YELLOW + 1 BEEP")
+
+            if prev_zone != "yellow":
+                set_color(1, 1, 0)  # Màu vàng
+                beep(0.2)
+                prev_zone = "yellow"
+            else:
+                set_color(1, 1, 0)
+
+            sleep(0.5)
+
+        else:
+            # Vùng an toàn: Xanh dương, tắt còi
+            print("[SAFE] BLUE")
+            set_color(0, 0, 1)
+            buzzer.off()
+            prev_zone = "blue"
+            sleep(0.5)
+
+except KeyboardInterrupt:
+    print("\nStopped by user. Turning off devices.")
+    set_color(0, 0, 0)
+    buzzer.off()
+
+Câu 4: Thêm 2 biến cận gần NEAR và cận xa FAR. (Cập nhật Câu 2: bên trên)
+Đèn đỏ <= NEAR < Đàn vàng <= FAR < Đèn xanh
+#!/usr/bin/env python3
+from gpiozero import DistanceSensor, PWMLED, OutputDevice
+from time import sleep
+
+# Cảm biến siêu âm
+sensor = DistanceSensor(echo=27, trigger=17)
+
+# Đèn RGB anode chung
+led_red = PWMLED(22)
+led_green = PWMLED(23)
+led_blue = PWMLED(24)
+
+# Còi – chân điều khiển nối GPIO 25
+buzzer = OutputDevice(25)
+
+# Cận gần và cận xa (tùy chỉnh theo yêu cầu)
+NEAR = 8   # Dưới 8cm là nguy hiểm (đỏ)
+FAR = 25   # Trên 25cm là an toàn (xanh)
+
+# Biến trạng thái để nhận biết khi mới chuyển vùng
+prev_zone = None
+
+def set_color(r, g, b):
+    """Thiết lập màu đèn RGB (anode chung → logic đảo)"""
+    led_red.value = 1 - r
+    led_green.value = 1 - g
+    led_blue.value = 1 - b
+
+def beep(duration=0.1):
+    """Hàm bật còi hú trong thời gian ngắn"""
+    buzzer.on()
+    sleep(duration)
+    buzzer.off()
+
+try:
+    while True:
+        distance_cm = sensor.distance * 100
+        print('Distance: {:.2f} cm'.format(distance_cm))
+
+        if distance_cm <= NEAR:
+            # Vùng nguy hiểm: Đỏ nhấp nháy, còi hú liên tục
+            blink_rate = max(0.1, distance_cm / 10)
+            print(f"[DANGER] RED zone ≤ {NEAR}cm → Blinking RED + Fast Buzzer ({blink_rate:.2f}s)")
+            set_color(1, 0, 0)
+            buzzer.on()
+            sleep(blink_rate)
+            set_color(0, 0, 0)
+            buzzer.off()
+            sleep(blink_rate)
+            prev_zone = "red"
+
+        elif NEAR < distance_cm <= FAR:
+            # Vùng cảnh báo: Vàng sáng, còi hú 1 lần
+            print(f"[WARNING] YELLOW zone: ({NEAR}–{FAR}cm)")
+            if prev_zone != "yellow":
+                set_color(1, 1, 0)
+                beep(0.2)
+                prev_zone = "yellow"
+            else:
+                set_color(1, 1, 0)
+            sleep(0.5)
+
+        else:
+            # Vùng an toàn: Xanh dương
+            print(f"[SAFE] BLUE zone > {FAR}cm")
+            set_color(0, 0, 1)
+            buzzer.off()
+            prev_zone = "blue"
+            sleep(0.5)
+
+except KeyboardInterrupt:
+    print("\n[STOP] Dừng chương trình. Tắt thiết bị...")
+    set_color(0, 0, 0)
+    buzzer.off()
+

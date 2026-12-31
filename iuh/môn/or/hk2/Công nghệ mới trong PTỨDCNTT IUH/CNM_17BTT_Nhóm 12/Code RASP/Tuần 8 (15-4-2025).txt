@@ -1,0 +1,158 @@
+Câu 1: Kết nối Raspberry Pi với các cảm biến HC-SR04 và DHT11, và đèn RGB. Viết
+chương trình thu thập dữ liệu từ các cảm biến và hiển thị kết quả trên màn hình
+console.
+• Sử dụng thư viện RPi.GPIO để điều khiển các chân GPIO của Raspberry Pi.
+• Sử dụng thư viện Adafruit_DHT để đọc dữ liệu từ cảm biến DHT11.
+• Viết hàm để đọc khoảng cách từ cảm biến HC-SR04.
+• Viết hàm để đọc độ ẩm và nhiệt độ từ cảm biến DHT11.
+• Viết hàm để điều khiển màu sắc của đèn RGB dựa theo nhiệt độ. Có thêm chế độ
+(on/off) đèn
+• Hiển thị kết quả đọc được từ các cảm biến trên màn hình console.
+
+Câu 2: Đưa dữ liệu từ các cảm biến lên ThingSpeak.
+• Đăng ký tài khoản và tạo một kênh trên ThingSpeak.
+• Lấy API Key từ kênh ThingSpeak của bạn.
+• Sử dụng thư viện requests để gửi dữ liệu lên ThingSpeak.
+• Viết hàm để gửi dữ liệu từ các cảm biến lên ThingSpeak mỗi khi có dữ liệu mới.
+
+Câu 3: Khai thác dữ liệu từ ThingSpeak để phân tích.
+• Sử dụng API của ThingSpeak để lấy dữ liệu từ kênh của bạn.
+• Sử dụng thư viện requests để gửi yêu cầu GET tới ThingSpeak và nhận dữ liệu.
+• Phân tích dữ liệu nhận được (ví dụ: tính toán giá trị trung bình, tìm giá trị lớn
+nhất/nhỏ nhất).
+Hiển thị kết quả phân tích trên màn hình console.
+
+Câu 4: Điều khiển bật/tắt đèn RGB từ xa thông qua ThingSpeak.
+• Tạo một kênh mới trên ThingSpeak để nhận lệnh điều khiển.
+• Lấy API Key từ kênh điều khiển của bạn.
+• Sử dụng thư viện requests để kiểm tra lệnh điều khiển từ ThingSpeak.
+• Viết hàm để kiểm tra nhiệt độ và điều chỉnh màu sắc của đèn RGB tương ứng:
+➢ Nhiệt độ < 25°C: Đèn màu xanh lá.
+➢ 25°C <= Nhiệt độ < 32°C: Đèn màu vàng.
+➢ Nhiệt độ >= 32°C: Đèn màu đỏ.
+• Chạy chương trình liên tục để kiểm tra và thực hiện lệnh điều khiển từ xa.
+
+
+
+import time
+import board
+import adafruit_dht
+import RPi.GPIO as GPIO
+import requests
+
+# ThingSpeak configuration
+THINGSPEAK_API_KEY = "N6WK434GQI7M6ZYS"  
+THINGSPEAK_URL = "https://api.thingspeak.com/update"
+
+# GPIO setup
+GPIO.setmode(GPIO.BCM)
+GPIO.setwarnings(False)
+
+# Pin configuration
+DHT_PIN = board.D5  # GPIO 4
+BUZZER_PIN = 17
+TRIG_PIN = 22
+ECHO_PIN = 27
+LED_R = 21
+LED_G = 20
+LED_B = 16
+
+GPIO.setup(BUZZER_PIN, GPIO.OUT)
+GPIO.setup(TRIG_PIN, GPIO.OUT)
+GPIO.setup(ECHO_PIN, GPIO.IN)
+GPIO.setup(LED_R, GPIO.OUT)
+GPIO.setup(LED_G, GPIO.OUT)
+GPIO.setup(LED_B, GPIO.OUT)
+
+# Initialize DHT11 sensor
+dht_device = adafruit_dht.DHT11(DHT_PIN)
+
+# Function to read distance from HC-SR04
+def read_distance():
+    GPIO.output(TRIG_PIN, False)
+    time.sleep(0.05)
+
+    GPIO.output(TRIG_PIN, True)
+    time.sleep(0.00001)
+    GPIO.output(TRIG_PIN, False)
+
+    while GPIO.input(ECHO_PIN) == 0:
+        pulse_start = time.time()
+    while GPIO.input(ECHO_PIN) == 1:
+        pulse_end = time.time()
+
+    pulse_duration = pulse_end - pulse_start
+    distance = round(pulse_duration * 17150, 2)
+    return distance
+
+# Function to control RGB LED based on temperature
+def control_rgb(temp, led_on=True):
+    if not led_on:
+        GPIO.output(LED_R, GPIO.LOW)
+        GPIO.output(LED_G, GPIO.LOW)
+        GPIO.output(LED_B, GPIO.LOW)
+        return
+
+    if temp < 25:
+        GPIO.output(LED_R, GPIO.LOW)
+        GPIO.output(LED_G, GPIO.LOW)
+        GPIO.output(LED_B, GPIO.HIGH)
+    elif 25 <= temp <= 30:
+        GPIO.output(LED_R, GPIO.LOW)
+        GPIO.output(LED_G, GPIO.HIGH)
+        GPIO.output(LED_B, GPIO.LOW)
+    else:
+        GPIO.output(LED_R, GPIO.HIGH)
+        GPIO.output(LED_G, GPIO.LOW)
+        GPIO.output(LED_B, GPIO.LOW)
+
+# Function to send data to ThingSpeak
+def send_to_thingspeak(temp, hum, distance):
+    payload = {
+        'api_key': THINGSPEAK_API_KEY,
+        'field1': temp,
+        'field2': hum,
+        'field3': distance
+    }
+    try:
+        response = requests.post(THINGSPEAK_URL, data=payload, timeout=5)
+        if response.status_code == 200:
+            print("Data sent to ThingSpeak successfully.")
+        else:
+            print(f"Failed to send data: {response.status_code}")
+    except requests.exceptions.RequestException as e:
+        print("Error sending to ThingSpeak:", e)
+
+# Main loop
+try:
+    while True:
+        try:
+            temperature = dht_device.temperature
+            humidity = dht_device.humidity
+        except RuntimeError as error:
+            print("Sensor read error:", error.args[0])
+            temperature = None
+            humidity = None
+
+        distance = read_distance()
+
+        if temperature is not None and humidity is not None:
+            print(f"Temperature: {temperature}^C | Humidity: {humidity}%")
+            send_to_thingspeak(temperature, humidity, distance)
+        else:
+            print("Failed to read DHT11")
+
+        print(f"Distance: {distance} cm")
+
+        control_rgb(temperature if temperature else 0)
+if distance < 10:
+            GPIO.output(BUZZER_PIN, GPIO.HIGH)
+        else:
+            GPIO.output(BUZZER_PIN, GPIO.LOW)
+
+        print("-" * 40)
+        time.sleep(15)  # Delay to comply with ThingSpeak free tier
+
+except KeyboardInterrupt:
+    print("Program terminated by user.")
+    GPIO.cleanup()

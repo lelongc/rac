@@ -1,0 +1,61 @@
+4.2. Serial Exercise
+void setup() {
+  // put your setup code here, to run once:
+Serial.begin(9600);
+}
+
+void loop() {
+  // put your main code here, to run repeatedly:
+  int x=2000;
+Serial.print("Hello from Group#");
+Serial.println(x);
+delay(x);
+}
+
+4.3.1. Code
+int pin = 6;  // Chân 6 được dùng để xuất tín hiệu PWM.
+
+void setup() {
+  // put your setup code here, to run once:
+  Serial.begin(9600);  // Mở giao tiếp Serial với tốc độ 9600 baud.
+  pinMode(pin, OUTPUT); // Cấu hình chân 6 là OUTPUT để xuất tín hiệu PWM.
+}
+
+void loop() {
+  // put your main code here, to run repeatedly:
+  analogWrite(pin, 127);  // Xuất tín hiệu PWM với giá trị 127 (50% độ sáng LED nếu gắn LED).
+  delay(2000);  // Dừng 2 giây (2000 ms) trước khi tiếp tục vòng lặp.
+  
+  Serial.println("Analog 0: ");  // Hiển thị dòng "Analog 0: " trên Serial Monitor.
+  int analogReading = analogRead(A0);  // Đọc giá trị analog từ chân A0.
+  Serial.println(analogReading);  // Hiển thị giá trị đọc được từ A0 lên Serial Monitor.
+}
+
+
+4.3.2. Code
+const int LEDpin = 13;     
+const int ButtonPin = 2;   
+
+void setup() {
+  pinMode(LEDpin, OUTPUT);   
+  pinMode(ButtonPin, INPUT_PULLUP);  
+}
+
+void loop() {
+  int buttonState = digitalRead(ButtonPin); 
+  digitalWrite(LEDpin, !buttonState);  // LED bật khi nút bấm không được bấm. LED tắt khi nút được bấm
+}
+
+4.4.3. Code
+int PWMpin = 6; // Chân 6 được dùng để xuất tín hiệu PWM.
+void setup() {
+    Serial.begin(9600);  // Mở giao tiếp Serial với tốc độ 9600 baud.
+    pinMode(PWMpin, OUTPUT);   // Cấu hình chân 6 là OUTPUT để xuất tín hiệu PWM.
+}
+void loop() {
+    analogWrite(PWMpin, 127);  // Xuất tín hiệu PWM với giá trị 127 (tương đương 50% độ sáng LED nếu gắn LED).
+    Serial.print("Analog 0: ");
+    int analogReading = analogRead(A0);  // Đọc giá trị analog từ chân A0.
+    Serial.println(analogReading);  // Hiển thị giá trị đo được lên Serial Monitor.
+}
+

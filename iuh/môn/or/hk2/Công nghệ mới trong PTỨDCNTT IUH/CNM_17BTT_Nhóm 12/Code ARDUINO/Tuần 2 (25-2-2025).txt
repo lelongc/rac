@@ -1,0 +1,83 @@
+1. Kết nối với 3 đèn Led 
+int led_GREEN = 12;
+int led_RED = 13;
+int led_YELLOW = 11;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(led_GREEN, OUTPUT);
+  pinMode(led_RED, OUTPUT);
+  pinMode(led_YELLOW, OUTPUT);
+}
+
+void countDown(int duration, int ledPin, const char* color) {
+  digitalWrite(ledPin, HIGH);
+  Serial.print(color);
+  Serial.println(" LED IS ON");
+
+  while (duration > 0) {
+    Serial.print(color);
+    Serial.print(" LED time left: ");
+    Serial.print(duration);
+    Serial.println(" ms");
+    delay(1000);
+    duration -= 1000;
+  }
+
+  digitalWrite(ledPin, LOW);
+  Serial.print(color);
+  Serial.println(" LED OFF");
+}
+
+void loop() {
+  countDown(3000, led_RED, "RED");
+  countDown(1000, led_YELLOW, "YELLOW");
+  countDown(6000, led_GREEN, "GREEN");
+}
+
+2. Kết nối với cảm biến 
+#include <DHT.h>
+
+#define DHTPIN 13        // Chân dữ liệu của cảm biến DHT
+#define DHTTYPE DHT11    // Loại cảm biến: DHT11 hoặc DHT22
+
+DHT dht(DHTPIN, DHTTYPE);
+
+// Định nghĩa chân điều khiển đèn LED
+#define LED_DO 12   // Đèn đỏ
+#define LED_XANH 11 // Đèn xanh
+
+void setup() {
+    Serial.begin(9600);
+    dht.begin();
+
+    pinMode(LED_DO, OUTPUT);
+    pinMode(LED_XANH, OUTPUT);
+}
+
+void loop() {
+    float nhietDo = dht.readTemperature(); // Đọc nhiệt độ (đơn vị °C)
+    float doAm = dht.readHumidity();       // Đọc độ ẩm (%)
+
+    if (isnan(nhietDo) || isnan(doAm)) {
+        Serial.println("Lỗi đọc cảm biến!");
+        return;
+    }
+
+    Serial.print("Nhiệt độ: ");
+    Serial.print(nhietDo);
+    Serial.print("°C | Độ ẩm: ");
+    Serial.print(doAm);
+    Serial.println("%");
+
+    // Điều khiển đèn LED theo nhiệt độ
+    if (nhietDo > 25) {
+        digitalWrite(LED_DO, HIGH);  // Bật đèn đỏ
+        digitalWrite(LED_XANH, LOW); // Tắt đèn xanh
+    } else {
+        digitalWrite(LED_DO, LOW);   // Tắt đèn đỏ
+        digitalWrite(LED_XANH, HIGH); // Bật đèn xanh
+    }
+
+    delay(2000); // Đợi 2 giây trước khi đọc lại
+}

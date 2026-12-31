@@ -1,0 +1,224 @@
+===== 1. Web server cơ bản trả về "Hello world!" =====
+const http = require('http');
+const server1 = http.createServer((req, res) => {
+    res.writeHead(200, {'Content-Type': 'text/plain'});
+    res.end('Hello world!');
+});
+server1.listen(8080, () => console.log('Server 1 running on port 8080'));
+
+===== 2. Web server trả về ngày giờ hệ thống =====
+const http = require('http');
+
+const dateTimeModule = {
+    getDate: () => new Date().toLocaleDateString(),
+    getTime: () => new Date().toLocaleTimeString()
+};
+
+const server2 = http.createServer((req, res) => {
+    res.writeHead(200, {'Content-Type': 'text/plain'});
+    res.end(`Date: ${dateTimeModule.getDate()}\nTime: ${dateTimeModule.getTime()}`);
+});
+server2.listen(8080, () => console.log('Server 2 running on port 8080'));
+
+===== 3. Web server với status code và content-type =====
+const http = require('http');
+const server3 = http.createServer((req, res) => {
+    res.writeHead(200, {'Content-Type': 'text/html'});
+    res.end('<h1>Hello World</h1>');
+});
+server3.listen(8080, () => console.log('Server 3 running on port 8080'));
+
+===== 4. Web server trả về URL path =====
+const http = require('http');
+const url = require('url');
+const server4 = http.createServer((req, res) => {
+    const path = url.parse(req.url).pathname;
+    res.writeHead(200, {'Content-Type': 'text/plain'});
+    res.end(path);
+});
+server4.listen(8080, () => console.log('Server 4 running on port 8080'));
+
+===== 5. Web server trả về query parameters =====
+const http = require('http');
+const url = require('url');
+const server5 = http.createServer((req, res) => {
+    const params = url.parse(req.url, true).query;
+    res.writeHead(200, {'Content-Type': 'text/plain'});
+    res.end(JSON.stringify(params));
+});
+server5.listen(8080, () => console.log('Server 5 running on port 8080'));
+
+===== 6. Web server proxy nội dung web khác =====
+const http = require('http');
+const https = require('https');
+const server6 = http.createServer((req, res) => {
+    https.get('https://example.com', (resp) => {
+        let data = '';
+        resp.on('data', (chunk) => data += chunk);
+        resp.on('end', () => {
+            res.writeHead(200, {'Content-Type': 'text/html'});
+            res.end(data);
+        });
+    });
+});
+server6.listen(8080, () => console.log('Server 6 running on port 8080'));
+
+===== 7. Web server hiển thị thông tin request trong terminal =====
+const http = require('http');
+const url = require('url');
+const server7 = http.createServer((req, res) => {
+    const parsedUrl = url.parse(req.url, true);
+    console.log('Host:', req.headers.host);
+    console.log('Pathname:', parsedUrl.pathname);
+    console.log('Search:', parsedUrl.search);
+    res.end('Check terminal for details');
+});
+server7.listen(8080, () => console.log('Server 7 running on port 8080'));
+
+===== 8. Web server trả về nội dung theo tham số =====
+const http = require('http');
+const url = require('url');
+const https = require('https');
+const server8 = http.createServer((req, res) => {
+    const site = url.parse(req.url, true).query.site || 'example.com';
+    https.get(`https://${site}`, (resp) => {
+        let data = '';
+        resp.on('data', (chunk) => data += chunk);
+        resp.on('end', () => {
+            res.writeHead(200, {'Content-Type': 'text/html'});
+            res.end(data);
+        });
+    });
+});
+server8.listen(8080, () => console.log('Server 8 running on port 8080'));
+
+===== 9. Sự kiện mở file =====
+const fs = require('fs');
+fs.open('test.txt', 'r', (err, fd) => {
+    if (err) throw err;
+    console.log('File test.txt opened successfully');
+    fs.close(fd, () => {});
+});
+
+===== 10. Sự kiện đóng file =====
+const fs = require('fs');
+fs.open('test.txt', 'r', (err, fd) => {
+    if (err) throw err;
+    fs.close(fd, (err) => {
+        if (err) throw err;
+        console.log('File test.txt closed successfully');
+    });
+});
+
+===== 11. RESTful API chuyển đổi ngoại tệ =====
+const http = require('http');
+const url = require('url');
+const rates = { USD: 1, VND: 24000, EUR: 0.85 };
+const server11 = http.createServer((req, res) => {
+    if (req.method === 'GET' && req.url.startsWith('/convert')) {
+        const { from, to, amount } = url.parse(req.url, true).query;
+        const result = (amount * rates[to]) / rates[from];
+        res.writeHead(200, {'Content-Type': 'application/json'});
+        res.end(JSON.stringify({ result }));
+    }
+});
+server11.listen(8080, () => console.log('Server 11 running on port 8080'));
+
+===== 12. RESTful API quản lý user =====
+const http = require('http');
+let users = [];
+const server12 = http.createServer((req, res) => {
+    const url = req.url;
+    let body = '';
+    
+    req.on('data', chunk => body += chunk);
+    req.on('end', () => {
+        if (req.method === 'GET' && url === '/users') {
+            res.writeHead(200, {'Content-Type': 'application/json'});
+            res.end(JSON.stringify(users));
+        }
+        if (req.method === 'POST' && url === '/users') {
+            users.push(JSON.parse(body));
+            res.writeHead(201);
+            res.end();
+        }
+        if (req.method === 'PUT' && url.startsWith('/users/')) {
+            const id = url.split('/')[2];
+            users[id] = JSON.parse(body);
+            res.end();
+        }
+        if (req.method === 'DELETE' && url.startsWith('/users/')) {
+            const id = url.split('/')[2];
+            users.splice(id, 1);
+            res.end();
+        }
+    });
+});
+server12.listen(8080, () => console.log('Server 12 running on port 8080'));
+
+===== 13 & 14. Web server với form upload file =====
+const http = require('http');
+const formidable = require('formidable');
+const server13 = http.createServer((req, res) => {
+    if (req.method === 'GET') {
+        res.writeHead(200, {'Content-Type': 'text/html'});
+        res.end(`
+            <form method="POST" enctype="multipart/form-data">
+                <input type="file" name="file">
+                <input type="submit" value="Upload">
+            </form>
+        `);
+    } else if (req.method === 'POST') {
+        const form = new formidable.IncomingForm();
+        form.parse(req, (err, fields, files) => {
+            res.end('File uploaded successfully');
+        });
+    }
+});
+server13.listen(8080, () => console.log('Server 13 running on port 8080'));
+
+===== 15. Web server với form quản lý user qua RESTful =====
+const http = require('http');
+const server15 = http.createServer((req, res) => {
+    res.writeHead(200, {'Content-Type': 'text/html'});
+    res.end(`
+        <!DOCTYPE html>
+        <html>
+        <body>
+            <h2>User Management</h2>
+            <form id="userForm">
+                <input type="text" id="name" placeholder="Name"><br>
+                <input type="email" id="email" placeholder="Email"><br>
+                <button type="submit">Add User</button>
+            </form>
+            <div id="users"></div>
+            
+            <script>
+                fetch('/users').then(res => res.json()).then(users => {
+                    document.getElementById('users').innerHTML = 
+                        users.map((u, i) => \`<p>\${u.name} - \${u.email} 
+                        <button onclick="deleteUser(\${i})">Delete</button></p>\`).join('');
+                });
+                
+                document.getElementById('userForm').onsubmit = async (e) => {
+                    e.preventDefault();
+                    const user = {
+                        name: document.getElementById('name').value,
+                        email: document.getElementById('email').value
+                    };
+                    await fetch('/users', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(user)
+                    });
+                };
+                
+                async function deleteUser(id) {
+                    await fetch('/users/' + id, { method: 'DELETE' });
+                }
+            </script>
+        </body>
+        </html>
+    `);
+});
+server15.listen(8080, () => console.log('Server 15 running on port 8080'));
